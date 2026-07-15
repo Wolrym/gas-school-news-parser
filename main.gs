@@ -87,18 +87,23 @@ const NO_IMAGE_URL = 'https://shkola-licej6.te.ua/img/no_image.jpg';
 function parseNewsItems(html) {
   const $ = Cheerio.load(html);
   const items = [];
-  $('article.post, div.post, div[id^="post-"]').each(function () {
+  $('div[id^="post-"]').each(function () {
     const $post = $(this);
     const imgSrc = $post.find('.thumb_post img').attr('src') || '';
     const dateText = $post.find('.date b').text().trim();
     const author = $post.find('.author').text().trim();
     const title = $post.find('.title_h1').text().trim() || $post.find('.more_link a').first().text().trim();
     const link = $post.find('.title_a').attr('href') || $post.find('.more_link a').first().attr('href') || '';
-    let text = '';
-    $post.find('.more_link p').first().contents().each(function () {
-      if (this.type === 'text') text += $(this).text();
+
+    const paragraphs = [];
+    $post.find('.more_link p').each(function () {
+      const $p = $(this).clone();
+      $p.find('a.more-link').remove();
+      $p.find('iframe').remove();
+      let txt = $p.text().replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+      if (txt) paragraphs.push(txt);
     });
-    text = text.trim();
+
     const dateObj = parseUkrDate(dateText);
     if (!dateObj) return;
     items.push({
@@ -109,14 +114,29 @@ function parseNewsItems(html) {
       imageUrl: imgSrc,
       hasImage: imgSrc !== '' && imgSrc.indexOf('no_image') === -1,
       link: link,
-      text: text
+      paragraphs: paragraphs
     });
   });
   return items;
 }
 
 function getFullImageUrl(thumbUrl) {
-  return thumbUrl.replace(/-120x100\.jpg$/, '.jpg').replace(/-120x100\.png$/, '.png');
+  return thumbUrl.replace(/-\d+x\d+(\.\w+)$/, '$1');
+}
+
+function fitImageToPage(image, doc) {
+  const body = doc.getBody();
+  const maxWidth = body.getPageWidth() - body.getMarginLeft() - body.getMarginRight();
+
+  const w = image.getWidth();
+  const h = image.getHeight();
+  if (!w || !h) return;
+
+  if (w > maxWidth) {
+    const ratio = maxWidth / w;
+    image.setWidth(Math.round(w * ratio));
+    image.setHeight(Math.round(h * ratio));
+  }
 }
 
 function writeNewsItem(body, news, includeAuthor, includeNoImage) {
@@ -130,14 +150,21 @@ function writeNewsItem(body, news, includeAuthor, includeNoImage) {
       const imageResp = UrlFetchApp.fetch(imgUrl, { muteHttpExceptions: true });
       if (imageResp.getResponseCode() === 200) {
         const blob = imageResp.getBlob();
+        const lower = imgUrl.toLowerCase();
+        if (lower.indexOf('.png') !== -1) {
+          blob.setContentType('image/png');
+        } else if (lower.indexOf('.jpg') !== -1 || lower.indexOf('.jpeg') !== -1) {
+          blob.setContentType('image/jpeg');
+        }
         const imgPar = body.appendParagraph('');
         imgPar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
-        imgPar.addInlineImage(blob);
+        const image = imgPar.appendInlineImage(blob);
+        fitImageToPage(image, DocumentApp.getActiveDocument());
       }
     } catch (e) {}
   }
 
-  const datePar = body.appendParagraph(news.dateText);
+  const datePar = body.appendParagraph("\n" + news.dateText);
   datePar.setItalic(true);
   datePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
 
@@ -147,11 +174,11 @@ function writeNewsItem(body, news, includeAuthor, includeNoImage) {
     authorPar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
   }
 
-  if (news.text) {
-    body.appendParagraph(news.text);
+  for (let i = 0; i < news.paragraphs.length; i++) {
+    body.appendParagraph("\n    " + news.paragraphs[i]).setItalic(false).setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY);;
   }
 
-  body.appendParagraph('— — — — — — — — — — — — —').setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  body.appendParagraph('\n—————————————').setAlignment(DocumentApp.HorizontalAlignment.CENTER);
 }
 
 const INCLUDE_AUTHOR = true;
@@ -186,5 +213,5 @@ function processConfiguration(data) {
     pageNum++;
   }
 
-  body.appendParagraph('Imported ' + added + ' news items.').setItalic(true);
+  console.log("Imported " + added + " news items.");
 }
