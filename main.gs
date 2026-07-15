@@ -82,6 +82,39 @@ function fetchPageHTML(pageNum) {
   return response.getContentText();
 }
 
+const NO_IMAGE_URL = 'https://shkola-licej6.te.ua/img/no_image.jpg';
+
+function parseNewsItems(html) {
+  const $ = Cheerio.load(html);
+  const items = [];
+  $('article.post, div.post, div[id^="post-"]').each(function () {
+    const $post = $(this);
+    const imgSrc = $post.find('.thumb_post img').attr('src') || '';
+    const dateText = $post.find('.date b').text().trim();
+    const author = $post.find('.author').text().trim();
+    const title = $post.find('.title_h1').text().trim() || $post.find('.more_link a').first().text().trim();
+    const link = $post.find('.title_a').attr('href') || $post.find('.more_link a').first().attr('href') || '';
+    let text = '';
+    $post.find('.more_link p').first().contents().each(function () {
+      if (this.type === 'text') text += $(this).text();
+    });
+    text = text.trim();
+    const dateObj = parseUkrDate(dateText);
+    if (!dateObj) return;
+    items.push({
+      title: title,
+      dateText: dateText,
+      dateObj: dateObj,
+      author: author,
+      imageUrl: imgSrc,
+      hasImage: imgSrc !== '' && imgSrc.indexOf('no_image') === -1,
+      link: link,
+      text: text
+    });
+  });
+  return items;
+}
+
 function processConfiguration(data) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
