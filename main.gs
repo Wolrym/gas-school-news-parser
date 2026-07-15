@@ -43,7 +43,7 @@ function fetchSchoolNews() {
   const htmlOutput = HtmlService.createTemplateFromFile('dialog')
     .evaluate()
     .setWidth(300)
-    .setHeight(350)
+    .setHeight(380)
     .setTitle('Choose Options');
 
   ui.showModalDialog(htmlOutput, 'Import Configuration');
@@ -143,6 +143,7 @@ function writeNewsItem(body, news, includeAuthor, includeNoImage) {
   const titlePar = body.appendParagraph(news.title);
   titlePar.setHeading(DocumentApp.ParagraphHeading.HEADING2);
   titlePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  titlePar.editAsText().setBold(true);
 
   if (news.hasImage || includeNoImage) {
     const imgUrl = news.hasImage ? getFullImageUrl(news.imageUrl) : NO_IMAGE_URL;
@@ -167,6 +168,7 @@ function writeNewsItem(body, news, includeAuthor, includeNoImage) {
   const datePar = body.appendParagraph("\n" + news.dateText);
   datePar.setItalic(true);
   datePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  datePar.editAsText().setBold(false);
 
   if (includeAuthor && news.author) {
     const authorPar = body.appendParagraph('Автор: ' + news.author);

@@ -1,10 +1,19 @@
 <style>
   * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+  }
 
   body {
     font: 14px 'Google Sans', Roboto, Arial, sans-serif;
     margin: 0; padding: 16px 20px;
     color: #202124; background: #fff;
+  }
+
+  body.centering {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   h3 { font-size: 16px; font-weight: 500; margin: 0 0 16px; }
@@ -50,4 +59,11 @@
 
   .error { display: none; margin-top: 8px; font-size: 12px; color: #d93025; }
   .error.visible { display: block; }
+
+  .spinner {
+    margin: 24px auto 12px; width: 32px; height: 32px; border: 3px solid #e0e0e0; 
+    border-top-color: #1a73e8; border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #progress-view { text-align: center; }
 </style>

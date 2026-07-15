@@ -33,6 +33,11 @@
       <button id="confirm-btn" class="btn" onclick="submitData()">Confirm</button>
     </div>
 
+    <div id="progress-view" style="display:none;">
+      <div class="spinner"></div>
+      <p id="progress-text">Loading news, please wait...</p>
+    </div>
+
     <script>
       const MIN_DATE = new Date(2000, 0, 1);
       
@@ -101,6 +106,15 @@
         return { startDate: toISO(start), endDate: toISO(end) };
       }
 
+      function showProgressView() {
+        document.querySelector('h3').style.display = 'none';
+        document.querySelectorAll('.option-group').forEach(el => el.style.display = 'none');
+        document.getElementById('custom-dates').style.display = 'none';
+        document.querySelector('.actions').style.display = 'none';
+        document.getElementById('progress-view').style.display = 'block';
+        document.body.classList.add('centering');
+      }
+
       function submitData() {
         const timeframe = document.getElementById('timeframe').value;
         const today = todayMidnight();
@@ -118,13 +132,13 @@
         }
 
         hideError();
-        const btn = document.getElementById('confirm-btn');
-        btn.disabled = true;
-        btn.textContent = 'Loading...';
+        showProgressView();
 
         google.script.run
           .withSuccessHandler(() => google.script.host.close())
-          .withFailureHandler(() => { btn.disabled = false; btn.textContent = 'Confirm'; })
+          .withFailureHandler((err) => {
+            document.getElementById('progress-text').textContent = 'Error: ' + err;
+          })
           .processConfiguration(result);
       }
     </script>
