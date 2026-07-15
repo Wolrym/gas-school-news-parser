@@ -73,6 +73,15 @@ function toISODate(d) {
   return y + '-' + m + '-' + day;
 }
 
+const NEWS_BASE_URL = 'https://shkola-licej6.te.ua/news';
+
+function fetchPageHTML(pageNum) {
+  const url = pageNum === 1 ? NEWS_BASE_URL : NEWS_BASE_URL + '/page/' + pageNum;
+  const response = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+  if (response.getResponseCode() !== 200) return '';
+  return response.getContentText();
+}
+
 function processConfiguration(data) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
