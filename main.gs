@@ -115,6 +115,45 @@ function parseNewsItems(html) {
   return items;
 }
 
+function getFullImageUrl(thumbUrl) {
+  return thumbUrl.replace(/-120x100\.jpg$/, '.jpg').replace(/-120x100\.png$/, '.png');
+}
+
+function writeNewsItem(body, news, includeAuthor, includeNoImage) {
+  const titlePar = body.appendParagraph(news.title);
+  titlePar.setHeading(DocumentApp.ParagraphHeading.HEADING2);
+  titlePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+
+  if (news.hasImage || includeNoImage) {
+    const imgUrl = news.hasImage ? getFullImageUrl(news.imageUrl) : NO_IMAGE_URL;
+    try {
+      const imageResp = UrlFetchApp.fetch(imgUrl, { muteHttpExceptions: true });
+      if (imageResp.getResponseCode() === 200) {
+        const blob = imageResp.getBlob();
+        const imgPar = body.appendParagraph('');
+        imgPar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+        imgPar.addInlineImage(blob);
+      }
+    } catch (e) {}
+  }
+
+  const datePar = body.appendParagraph(news.dateText);
+  datePar.setItalic(true);
+  datePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+
+  if (includeAuthor && news.author) {
+    const authorPar = body.appendParagraph('Автор: ' + news.author);
+    authorPar.setItalic(true);
+    authorPar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  }
+
+  if (news.text) {
+    body.appendParagraph(news.text);
+  }
+
+  body.appendParagraph('— — — — — — — — — — — — —').setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+}
+
 function processConfiguration(data) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
