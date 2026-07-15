@@ -28,7 +28,7 @@ function include(filename) {
 
 function fetchSchoolNews() {
   const ui = DocumentApp.getUi();
-  
+
   if (isDocumentNotEmpty()) {
     const response = ui.alert(
       'Warning', 
@@ -47,6 +47,30 @@ function fetchSchoolNews() {
     .setTitle('Choose Options');
 
   ui.showModalDialog(htmlOutput, 'Import Configuration');
+}
+
+const UK_MONTHS = {
+  'січня': 0, 'лютого': 1, 'березня': 2, 'квітня': 3, 'травня': 4, 'червня': 5,
+  'липня': 6, 'серпня': 7, 'вересня': 8, 'жовтня': 9, 'листопада': 10, 'грудня': 11
+};
+
+function parseUkrDate(text) {
+  const parts = text.replace(/\s+/g, ' ').trim().split(',');
+  if (parts.length < 2) return null;
+  const left = parts[0].trim().split(' ');
+  const year = parseInt(parts[1].trim(), 10);
+  if (left.length < 2 || isNaN(year)) return null;
+  const day = parseInt(left[0], 10);
+  const month = UK_MONTHS[left[1].toLowerCase()];
+  if (isNaN(day) || month === undefined) return null;
+  return new Date(year, month, day);
+}
+
+function toISODate(d) {
+  const y = d.getFullYear();
+  const m = ('0' + (d.getMonth() + 1)).slice(-2);
+  const day = ('0' + d.getDate()).slice(-2);
+  return y + '-' + m + '-' + day;
 }
 
 function processConfiguration(data) {
