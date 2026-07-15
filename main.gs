@@ -154,14 +154,37 @@ function writeNewsItem(body, news, includeAuthor, includeNoImage) {
   body.appendParagraph('— — — — — — — — — — — — —').setAlignment(DocumentApp.HorizontalAlignment.CENTER);
 }
 
+const INCLUDE_AUTHOR = true;
+const INCLUDE_NO_IMAGE = true;
+
 function processConfiguration(data) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
 
-  const startDate = data.startDate;
-  const endDate = data.endDate;
+  const startDate = new Date(data.startDate + 'T00:00:00');
+  const endDate = new Date(data.endDate + 'T00:00:00');
 
-  console.log("Timeframe: " + (data.timeframe || 'custom'));
-  console.log("Start date: " + startDate);
-  console.log("End date: " + endDate);
+  let pageNum = 1;
+  let added = 0;
+
+  while (true) {
+    const html = fetchPageHTML(pageNum);
+    if (!html) break;
+    const news = parseNewsItems(html);
+    if (news.length === 0) break;
+
+    let tooOld = false;
+    for (let i = 0; i < news.length; i++) {
+      const item = news[i];
+      if (item.dateObj < startDate) { tooOld = true; continue; }
+      if (item.dateObj > endDate) continue;
+      writeNewsItem(body, item, INCLUDE_AUTHOR, INCLUDE_NO_IMAGE);
+      added++;
+    }
+
+    if (tooOld) break;
+    pageNum++;
+  }
+
+  body.appendParagraph('Imported ' + added + ' news items.').setItalic(true);
 }
