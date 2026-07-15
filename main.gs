@@ -52,11 +52,11 @@ function fetchSchoolNews() {
 function processConfiguration(data) {
   const doc = DocumentApp.getActiveDocument();
   const body = doc.getBody();
-  
-  console.log("Selected timeframe: " + data.timeframe);
-  
-  if (data.timeframe === 'custom') {
-    console.log("Start Date: " + data.startDate);
-    console.log("End Date: " + data.endDate);
-  }
+
+  const startDate = data.startDate;
+  const endDate = data.endDate;
+
+  console.log("Timeframe: " + (data.timeframe || 'custom'));
+  console.log("Start date: " + startDate);
+  console.log("End date: " + endDate);
 }

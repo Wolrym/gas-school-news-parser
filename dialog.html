@@ -9,7 +9,7 @@
 
     <div class="option-group">
       <label for="timeframe">Timeframe</label>
-      <select id="timeframe" onchange="toggleCustomDates()">
+      <select id="timeframe" onchange="onTimeframeChange()">
         <option value="last_year">Last Year</option>
         <option value="all_time">All Time</option>
         <option value="custom">Custom Range</option>
@@ -27,32 +27,97 @@
       </div>
     </div>
 
-    <div id="error-msg" class="error">Please select both dates.</div>
+    <div id="error-msg" class="error"></div>
 
     <div class="actions">
       <button id="confirm-btn" class="btn" onclick="submitData()">Confirm</button>
     </div>
 
     <script>
-      function toggleCustomDates() {
+      const MIN_DATE = new Date(2000, 0, 1);
+      
+      function todayMidnight() {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+      
+      function toISO(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+      
+      function parseISO(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function onTimeframeChange() {
         const custom = document.getElementById('timeframe').value === 'custom';
         document.getElementById('custom-dates').classList.toggle('visible', custom);
         hideError();
       }
-      function showError() { document.getElementById('error-msg').classList.add('visible'); }
-      function hideError() { document.getElementById('error-msg').classList.remove('visible'); }
+
+      function showError(msg) {
+        const el = document.getElementById('error-msg');
+        el.textContent = msg;
+        el.classList.add('visible');
+      }
+      function hideError() {
+        const el = document.getElementById('error-msg');
+        el.classList.remove('visible');
+      }
+
+      function validateCustom() {
+        const startRaw = document.getElementById('start-date').value;
+        const endRaw = document.getElementById('end-date').value;
+
+        if (!startRaw || !endRaw) {
+          showError('Please select both start and end dates.');
+          return null;
+        }
+        const start = parseISO(startRaw);
+        const end = parseISO(endRaw);
+        const today = todayMidnight();
+
+        if (start > today) {
+          showError('Start date cannot be in the future.');
+          return null;
+        }
+        if (end > today) {
+          showError('End date cannot be in the future.');
+          return null;
+        }
+        if (start < MIN_DATE) {
+          showError('Start date cannot be earlier than January 1, 2000.');
+          return null;
+        }
+        if (start > end) {
+          showError('Start date cannot be after end date.');
+          return null;
+        }
+        return { startDate: toISO(start), endDate: toISO(end) };
+      }
 
       function submitData() {
         const timeframe = document.getElementById('timeframe').value;
-        let startDate = '', endDate = '';
+        const today = todayMidnight();
+        let result;
 
         if (timeframe === 'custom') {
-          startDate = document.getElementById('start-date').value;
-          endDate = document.getElementById('end-date').value;
-          if (!startDate || !endDate) { showError(); return; }
+          result = validateCustom();
+          if (!result) return;
+        } else if (timeframe === 'last_year') {
+          const start = new Date(today);
+          start.setFullYear(start.getFullYear() - 1);
+          result = { startDate: toISO(start), endDate: toISO(today) };
+        } else if (timeframe === 'all_time') {
+          result = { startDate: toISO(MIN_DATE), endDate: toISO(today) };
         }
-        hideError();
 
+        hideError();
         const btn = document.getElementById('confirm-btn');
         btn.disabled = true;
         btn.textContent = 'Loading...';
@@ -60,7 +125,7 @@
         google.script.run
           .withSuccessHandler(() => google.script.host.close())
           .withFailureHandler(() => { btn.disabled = false; btn.textContent = 'Confirm'; })
-          .processConfiguration({ timeframe, startDate, endDate });
+          .processConfiguration(result);
       }
     </script>
   </body>
