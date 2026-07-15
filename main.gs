@@ -54,6 +54,41 @@ const UK_MONTHS = {
   'липня': 6, 'серпня': 7, 'вересня': 8, 'жовтня': 9, 'листопада': 10, 'грудня': 11
 };
 
+const UK_MONTHS_ARR = [
+  'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+  'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
+];
+
+function formatUkrDate(d) {
+  return d.getDate() + ' ' + UK_MONTHS_ARR[d.getMonth()] + ' ' + d.getFullYear();
+}
+
+function formatPeriod(startDate, endDate) {
+  return formatUkrDate(startDate) + ' по ' + formatUkrDate(endDate);
+}
+
+function insertTitle(body, startDate, endDate) {
+  const titleText = 'Публікації ТНВК №6 з ' + formatPeriod(startDate, endDate) + ' на сайті школи';
+  let titlePar;
+
+  if (
+    body.getNumChildren() === 1 &&
+    body.getChild(0).getType() === DocumentApp.ElementType.PARAGRAPH &&
+    body.getChild(0).asParagraph().getText() === ''
+  ) {
+    titlePar = body.getChild(0).asParagraph();
+    titlePar.setText(titleText);
+  } else {
+    titlePar = body.appendParagraph(titleText);
+  }
+
+  titlePar.setHeading(DocumentApp.ParagraphHeading.HEADING1);
+  titlePar.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+  titlePar.editAsText().setBold(true);
+
+  body.appendParagraph('');
+}
+
 function parseUkrDate(text) {
   const parts = text.replace(/\s+/g, ' ').trim().split(',');
   if (parts.length < 2) return null;
@@ -192,6 +227,8 @@ function processConfiguration(data) {
 
   const startDate = new Date(data.startDate + 'T00:00:00');
   const endDate = new Date(data.endDate + 'T00:00:00');
+
+  insertTitle(body, startDate, endDate);
 
   let pageNum = 1;
   let added = 0;
