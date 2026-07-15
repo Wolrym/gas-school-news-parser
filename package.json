@@ -18,6 +18,7 @@
   },
   "homepage": "https://github.com/Wolrym/gas-school-news-parser#readme",
   "devDependencies": {
+    "@types/cheerio": "^0.22.35",
     "@types/google-apps-script": "^2.0.11"
   }
 }

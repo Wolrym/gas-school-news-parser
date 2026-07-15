@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <?!= include('styles'); ?>
+  </head>
+  <body>
+    <h3>Select News Timeframe</h3>
+
+    <div class="option-group">
+      <label for="timeframe">Timeframe</label>
+      <select id="timeframe" onchange="toggleCustomDates()">
+        <option value="last_year">Last Year</option>
+        <option value="all_time">All Time</option>
+        <option value="custom">Custom Range</option>
+      </select>
+    </div>
+
+    <div id="custom-dates" class="date-range">
+      <div class="option-group">
+        <label for="start-date">Start date</label>
+        <input type="date" id="start-date">
+      </div>
+      <div class="option-group">
+        <label for="end-date">End date</label>
+        <input type="date" id="end-date">
+      </div>
+    </div>
+
+    <div id="error-msg" class="error">Please select both dates.</div>
+
+    <div class="actions">
+      <button id="confirm-btn" class="btn" onclick="submitData()">Confirm</button>
+    </div>
+
+    <script>
+      function toggleCustomDates() {
+        const custom = document.getElementById('timeframe').value === 'custom';
+        document.getElementById('custom-dates').classList.toggle('visible', custom);
+        hideError();
+      }
+      function showError() { document.getElementById('error-msg').classList.add('visible'); }
+      function hideError() { document.getElementById('error-msg').classList.remove('visible'); }
+
+      function submitData() {
+        const timeframe = document.getElementById('timeframe').value;
+        let startDate = '', endDate = '';
+
+        if (timeframe === 'custom') {
+          startDate = document.getElementById('start-date').value;
+          endDate = document.getElementById('end-date').value;
+          if (!startDate || !endDate) { showError(); return; }
+        }
+        hideError();
+
+        const btn = document.getElementById('confirm-btn');
+        btn.disabled = true;
+        btn.textContent = 'Loading...';
+
+        google.script.run
+          .withSuccessHandler(() => google.script.host.close())
+          .withFailureHandler(() => { btn.disabled = false; btn.textContent = 'Confirm'; })
+          .processConfiguration({ timeframe, startDate, endDate });
+      }
+    </script>
+  </body>
+</html>
